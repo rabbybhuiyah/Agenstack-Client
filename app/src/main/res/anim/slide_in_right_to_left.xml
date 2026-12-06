@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- First, the element will scale up quickly, then translate from right to left -->
+    <scale
+        android:duration="300"
+        android:fromXScale="0.1"
+        android:fromYScale="0.1"
+        android:toXScale="1.0"
+        android:toYScale="1.0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:interpolator="@android:anim/accelerate_decelerate_interpolator"/>
+
+    <!-- Then, it will translate from right to left with a fast shake effect -->
+    <translate
+        android:duration="200"
+        android:fromXDelta="100%"
+    android:toXDelta="0%"
+    android:interpolator="@android:anim/accelerate_interpolator"/>
+
+    <!-- Optional: Add a slight alpha change for a "shock" effect -->
+    <alpha
+        android:duration="150"
+        android:fromAlpha="0.0"
+        android:toAlpha="1.0"
+        android:interpolator="@android:anim/linear_interpolator"/>
+</set>
