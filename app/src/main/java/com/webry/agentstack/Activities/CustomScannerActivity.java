@@ -29,7 +29,7 @@ public class CustomScannerActivity extends AppCompatActivity {
             return insets;
         });
         barcodeView = findViewById(R.id.barcode_scanner);
-        barcodeView.setStatusText("Scan Admin Panel QR Code");
+        barcodeView.setStatusText(getString(R.string.scan_hint));
 
         // Initialize capture manager
         capture = new CaptureManager(this, barcodeView);

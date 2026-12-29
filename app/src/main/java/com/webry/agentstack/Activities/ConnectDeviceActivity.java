@@ -23,9 +23,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
@@ -33,6 +35,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.webry.agentstack.Gateway.Gateway;
+import com.webry.agentstack.Gateway.Phone;
+import com.webry.agentstack.Gateway.Protocol;
 import com.webry.agentstack.R;
 import com.webry.agentstack.Utils.Constraints;
 
@@ -60,8 +65,8 @@ public class ConnectDeviceActivity extends AppCompatActivity {
     String API_KEY;
     String BaseURL;
     private LinearLayout btnScanQR, askpermissionLayout, btnAskPermission, connectQRLayout;
+    private EditText codeText;
     private AlertDialog connectingDialog;
-    private String scannedResult;
 
     @SuppressLint("HardwareIds")
     // We use ANDROID_ID here intentionally because:
@@ -83,25 +88,26 @@ public class ConnectDeviceActivity extends AppCompatActivity {
         });
         // Get device ID (Android ID)
         deviceId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
-        Log.d("DeviceID", "DeviceID " + deviceId);
         // Get Android version
         androidVersion = Build.VERSION.RELEASE;
         getDeviceName();
         getFCMToken();
-        requestPhoneSmsPermissions();
-
 
         connectQRLayout = findViewById(R.id.connectQRLayout);
         askpermissionLayout = findViewById(R.id.askpermissionLayout);
         btnAskPermission = findViewById(R.id.btnAskPermission);
 
 
-        btnAskPermission.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(ConnectDeviceActivity.this, SettingActivity.class);
-                startActivity(intent);
-                overridePendingTransition(R.anim.slide_in_right_to_left, R.anim.slide_out_right_to_left);
+        btnAskPermission.setOnClickListener(v -> askPermissions());
+        findViewById(R.id.btnAppSettings).setOnClickListener(v -> startActivity(
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        codeText = findViewById(R.id.codeText);
+        findViewById(R.id.btnCode).setOnClickListener(v -> {
+            String code = Protocol.code(codeText.getText().toString());
+            if (code == null) {
+                say(R.string.error_code);
+            } else {
+                connectWithCode(code);
             }
         });
 
@@ -109,6 +115,71 @@ public class ConnectDeviceActivity extends AppCompatActivity {
         Animation slideIn = AnimationUtils.loadAnimation(this, R.anim.slide_in_right_to_left);
         btnScanQR.startAnimation(slideIn);
         btnScanQR.setOnClickListener(v -> startQRScanner());
+    }
+
+    /** First the permissions, then the code: a phone that cannot send must not be connected. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        boolean ready = Phone.maySend(this);
+        askpermissionLayout.setVisibility(ready ? GONE : VISIBLE);
+        connectQRLayout.setVisibility(ready ? VISIBLE : GONE);
+    }
+
+    private void askPermissions() {
+        ActivityCompat.requestPermissions(this, Phone.PERMISSIONS, SMS_PHONE_PERMISSION_REQUEST_CODE);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (!Phone.maySend(this)) {
+            // Android may show nothing at all, so say where the switch is.
+            findViewById(R.id.permissionHelp).setVisibility(VISIBLE);
+        }
+    }
+
+    private void say(int text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
+    private void connectWithCode(String code) {
+        showConnectingDialog();
+        new Thread(() -> {
+            String problem = Gateway.connect(getApplicationContext(), code);
+            runOnUiThread(() -> {
+                if (problem == null) {
+                    // The old connection of this phone, if any, ends here.
+                    getSharedPreferences("AppPrefs", MODE_PRIVATE).edit().remove("device_connected").remove("base_url").remove("fatch_api_key").apply();
+                    startActivity(new Intent(this, GatewayActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    return;
+                }
+                if (isDestroyed()) {
+                    return;
+                }
+                dismissConnectingDialog();
+                connectQRLayout.setVisibility(VISIBLE);
+                switch (problem) {
+                    case "invalid_code":
+                        say(R.string.error_invalid_code);
+                        break;
+                    case "no_sim":
+                        say(R.string.error_no_sim);
+                        break;
+                    case "no_permission":
+                        say(R.string.error_no_permission);
+                        break;
+                    case "offline":
+                        say(R.string.error_offline);
+                        break;
+                    case "too_many":
+                        say(R.string.error_too_many);
+                        break;
+                    default:
+                        say(R.string.error_server);
+                }
+            });
+        }).start();
     }
 
     public void getDeviceName() {
@@ -126,7 +197,6 @@ public class ConnectDeviceActivity extends AppCompatActivity {
                     }
                     // Get new FCM registration token
                     String token = task.getResult();
-                    Log.d("FCM", "FCM Token: " + token);
                     fcmToken = token;
                 });
     }
@@ -143,30 +213,27 @@ public class ConnectDeviceActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 1 && resultCode == RESULT_OK) {
             String scannedResult = data.getStringExtra("SCAN_RESULT");
-            Log.d("QR_SCAN", "Scanned Result: " + scannedResult);
+            String code = Protocol.code(scannedResult);
+            if (code != null) {
+                connectWithCode(code);
+                return;
+            }
 
+            // A QR from the admin panel, the way phones were connected before.
             try {
-                Uri uri = Uri.parse(scannedResult);
-                // Extract API key
-                String apiKey = uri.getQueryParameter("api_key");
-                // Define the part of the path to remove after
                 String matchPath = "/api/device/connect";
-                String finalurl = "";
-                if (scannedResult.contains(matchPath)) {
-                    finalurl = scannedResult.substring(0, scannedResult.indexOf(matchPath));
-                    // Ensure it ends with a "/"
-                    if (!finalurl.endsWith("/")) {
-                        BaseURL = finalurl + "/";
-                    }
+                Uri uri = Uri.parse(scannedResult);
+                String apiKey = uri.getQueryParameter("api_key");
+                if (!"https".equals(uri.getScheme()) || apiKey == null || !scannedResult.contains(matchPath)) {
+                    say(R.string.error_qr);
+                    return;
                 }
+                BaseURL = scannedResult.substring(0, scannedResult.indexOf(matchPath)) + "/";
                 API_KEY = apiKey;
-                Log.d("QR_SCAN", "Base URL: " + BaseURL);
-                Log.d("QR_SCAN", "API Key: " + apiKey);
                 showConnectingDialog();
                 ConnectDevice();
             } catch (Exception e) {
-                e.printStackTrace();
-                Log.e("QR_SCAN", "Invalid QR code URL format");
+                say(R.string.error_qr);
             }
 
 
@@ -191,28 +258,6 @@ public class ConnectDeviceActivity extends AppCompatActivity {
         if (!connectingDialog.isShowing()) {
             connectingDialog.show();
             connectQRLayout.setVisibility(GONE);
-        }
-    }
-
-
-    private void requestPhoneSmsPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{
-                            Manifest.permission.SEND_SMS,
-                            Manifest.permission.READ_SMS,
-                            Manifest.permission.READ_PHONE_STATE,
-                            Manifest.permission.READ_PHONE_NUMBERS
-                    },
-                    SMS_PHONE_PERMISSION_REQUEST_CODE);
-        } else {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{
-                            Manifest.permission.SEND_SMS,
-                            Manifest.permission.READ_SMS,
-                            Manifest.permission.READ_PHONE_STATE
-                    },
-                    SMS_PHONE_PERMISSION_REQUEST_CODE);
         }
     }
 
@@ -270,7 +315,6 @@ public class ConnectDeviceActivity extends AppCompatActivity {
             public void onResponse(Call call, Response response) throws IOException {
                 try {
                     String responseBody = response.body().string();
-                    Log.d("API_RESPONSE", "Raw response: " + responseBody);
 
                     JSONObject jsonResponse = new JSONObject(responseBody);
                     boolean status = jsonResponse.optBoolean("status", false);
@@ -306,8 +350,8 @@ public class ConnectDeviceActivity extends AppCompatActivity {
                                     editor.putString("fatch_api_key", API_KEY);
                                     editor.apply();
 
-                                    connectQRLayout.setVisibility(GONE);
-                                    askpermissionLayout.setVisibility(VISIBLE);
+                                    startActivity(new Intent(ConnectDeviceActivity.this, DashboardActivity.class));
+                                    finish();
                                 } else {
                                     // Device found but disabled
                                     Toast.makeText(ConnectDeviceActivity.this, "Please enable your device from the admin panel", Toast.LENGTH_LONG).show();

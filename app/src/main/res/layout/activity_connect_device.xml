@@ -9,9 +9,14 @@
     android:orientation="vertical"
     tools:context=".Activities.ConnectDeviceActivity">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
         tools:ignore="UselessParent">
@@ -81,7 +86,7 @@
                     android:lineSpacingExtra="4dp"
                     android:text="@string/scan_qr_code_from_the_admin_panel_to_connect_your_device_after_scan_qr_please_wait_it_may_take_a_few_moments"
                     android:textColor="@color/gray_medium"
-                    android:textSize="20sp" />
+                    android:textSize="17sp" />
 
 
                 <LinearLayout
@@ -120,6 +125,44 @@
 
                 </LinearLayout>
 
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:gravity="center"
+                    android:text="@string/or_type_code"
+                    android:textColor="@color/gray_medium"
+                    android:textSize="17sp" />
+
+                <EditText
+                    android:id="@+id/codeText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="30dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="30dp"
+                    android:autofillHints=""
+                    android:gravity="center"
+                    android:hint="@string/code_example"
+                    android:inputType="textCapCharacters|textNoSuggestions"
+                    android:maxLength="12"
+                    android:minHeight="50dp"
+                    android:textColor="@color/black"
+                    android:textColorHint="#757575"
+                    android:textSize="20sp" />
+
+                <Button
+                    android:id="@+id/btnCode"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginStart="30dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="30dp"
+                    android:text="@string/connect_with_code"
+                    android:textAllCaps="false"
+                    android:textSize="17sp" />
 
             </LinearLayout>
 
@@ -178,7 +221,7 @@
                     android:lineSpacingExtra="4dp"
                     android:text="@string/this_app_needs_certain_permissions_to_run_properly_nplease_grant_the_required_access_to_continue"
                     android:textColor="@color/gray_medium"
-                    android:textSize="20sp" />
+                    android:textSize="17sp" />
 
                 <LinearLayout
                     android:id="@+id/btnAskPermission"
@@ -214,11 +257,42 @@
 
 
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/permissionHelp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingExtra="4dp"
+                        android:text="@string/permission_blocked"
+                        android:textColor="@color/gray_medium"
+                        android:textSize="16sp" />
+
+                    <Button
+                        android:id="@+id/btnAppSettings"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginStart="30dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="30dp"
+                        android:text="@string/open_app_settings"
+                        android:textAllCaps="false"
+                        android:textSize="17sp" />
+                </LinearLayout>
             </LinearLayout>
 
         </androidx.cardview.widget.CardView>
 
 
     </LinearLayout>
+
+    </ScrollView>
 
 </LinearLayout>

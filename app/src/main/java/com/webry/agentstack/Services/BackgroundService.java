@@ -19,6 +19,9 @@ import androidx.core.content.ContextCompat;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
+import com.webry.agentstack.Gateway.Gateway;
+import com.webry.agentstack.Gateway.GatewayStore;
+import com.webry.agentstack.Gateway.GatewayWorker;
 import com.webry.agentstack.Utils.Constraints;
 
 import org.json.JSONException;
@@ -60,70 +63,17 @@ public class BackgroundService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
-        Log.d(TAG, "========== NEW FCM MESSAGE RECEIVED ==========");
-
-
-        // Log the entire remote message
-        Log.d(TAG, "From: " + remoteMessage.getFrom());
-        Log.d(TAG, "Message ID: " + remoteMessage.getMessageId());
-        Log.d(TAG, "Message Type: " + remoteMessage.getMessageType());
-        Log.d(TAG, "Sent Time: " + remoteMessage.getSentTime());
-        Log.d(TAG, "TTL: " + remoteMessage.getTtl());
-        Log.d(TAG, "Original Priority: " + remoteMessage.getOriginalPriority());
-        Log.d(TAG, "Priority: " + remoteMessage.getPriority());
-        Log.d(TAG, "Collapse Key: " + remoteMessage.getCollapseKey());
-
-        // Handle notification payload
-        if (remoteMessage.getNotification() != null) {
-            RemoteMessage.Notification notification = remoteMessage.getNotification();
-            Log.d(TAG, "Notification Payload:");
-            Log.d(TAG, " - Title: " + notification.getTitle());
-            Log.d(TAG, " - Body: " + notification.getBody());
-            Log.d(TAG, " - Icon: " + notification.getIcon());
-            Log.d(TAG, " - Sound: " + notification.getSound());
-            Log.d(TAG, " - Tag: " + notification.getTag());
-            Log.d(TAG, " - Color: " + notification.getColor());
-            Log.d(TAG, " - Click Action: " + notification.getClickAction());
-            Log.d(TAG, " - Channel ID: " + notification.getChannelId());
-        } else {
-            Log.d(TAG, "No notification payload");
-        }
-
-        // Handle data payload
-        if (remoteMessage.getData().size() > 0) {
-            Log.d(TAG, "Data Payload (" + remoteMessage.getData().size() + " items):");
-            for (Map.Entry<String, String> entry : remoteMessage.getData().entrySet()) {
-                Log.d(TAG, " - " + entry.getKey() + ": " + entry.getValue());
+        // The push only says "look now". What to send always comes from the server, signed.
+        if (GatewayStore.of(this).connected()) {
+            if (!Gateway.work(getApplicationContext(), false)) {
+                GatewayWorker.soon(getApplicationContext());
             }
-        } else {
-            Log.d(TAG, "No data payload");
+            return;
         }
-
-        // Extract title and body
-        String title = null;
-        String body = null;
-
-        // First try notification payload
-        if (remoteMessage.getNotification() != null) {
-            title = remoteMessage.getNotification().getTitle();
-            body = remoteMessage.getNotification().getBody();
-            Log.d(TAG, "Extracted from notification payload - Title: " + title + ", Body: " + body);
+        // Phones connected with a QR from the admin panel go on as before.
+        if (!getSharedPreferences("AppPrefs", MODE_PRIVATE).getBoolean("device_connected", false)) {
+            return;
         }
-
-        // Then try data payload (will override if notification payload was empty)
-        if (remoteMessage.getData().size() > 0) {
-            if (remoteMessage.getData().containsKey("title")) {
-                title = remoteMessage.getData().get("title");
-                Log.d(TAG, "Extracted title from data: " + title);
-            }
-            if (remoteMessage.getData().containsKey("body")) {
-                body = remoteMessage.getData().get("body");
-                Log.d(TAG, "Extracted body from data: " + body);
-            }
-        }
-
-        // Log final extracted values
-        Log.d(TAG, "Final extracted values - Title: " + title + ", Body: " + body);
         // Get current value or 0 if first time
         int totalFCMReceived = sharedPreferences.getInt("TotalFCMReceived", 0);
         // Increment by 1
@@ -182,7 +132,6 @@ public class BackgroundService extends FirebaseMessagingService {
             public void onResponse(Call call, Response response) throws IOException {
                 try {
                     String responseBody = response.body().string();
-                    Log.d("SMS_API_RESPONSE", "Raw response: " + responseBody);
                     JSONObject jsonResponse = new JSONObject(responseBody);
 
                     if (!jsonResponse.has("status")) {
@@ -210,7 +159,6 @@ public class BackgroundService extends FirebaseMessagingService {
                                 Log.e("API_ERROR", "Failed to convert message_id to integer: " + message_id);
                                 // id remains 0 if conversion fails
                             }
-                            Log.d("SMS_API_SUCCESS", "SMS Received - Number: " + number + ", Text: " + smsText);
                             int simSlot;
                             if (sim.equals("sim1")) {
                                 simSlot = 0;
@@ -387,7 +335,6 @@ public class BackgroundService extends FirebaseMessagingService {
         // Retrieve values from SharedPreferences
         String BaseURL = sharedPreferences.getString("base_url", "");
         String API_KEY = sharedPreferences.getString("fatch_api_key", "");
-        Log.e("sendingBaseURL", BaseURL + "api key " + API_KEY);
 
         try {
             // Construct the full URL with query parameters
@@ -425,7 +372,6 @@ public class BackgroundService extends FirebaseMessagingService {
                         }
 
                         String responseString = response.body().string();
-                        Log.d("SMS_API_RESPONSE", "Update response: " + responseString);
 
                         try {
                             JSONObject jsonResponse = new JSONObject(responseString);
@@ -451,7 +397,9 @@ public class BackgroundService extends FirebaseMessagingService {
     @Override
     public void onNewToken(String token) {
         super.onNewToken(token);
-        Log.d(TAG, "onNewToken() called with token: " + token);
+        if (GatewayStore.of(this).connected()) {
+            GatewayWorker.soon(getApplicationContext());
+        }
     }
 
 

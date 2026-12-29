@@ -37,7 +37,7 @@
                 android:layout_marginTop="24dp"
                 android:fontFamily="@font/roboto_medium"
                 android:gravity="center"
-                android:text="AGENSTACK CLIENT"
+                android:text="@string/welcome_to_sms_gateway"
                 android:textColor="@color/black"
                 android:textSize="24sp" />
 

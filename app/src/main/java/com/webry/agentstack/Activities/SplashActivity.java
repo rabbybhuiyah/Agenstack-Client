@@ -10,6 +10,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.webry.agentstack.Gateway.GatewayStore;
 import com.webry.agentstack.R;
 
 public class SplashActivity extends AppCompatActivity {
@@ -35,7 +36,10 @@ public class SplashActivity extends AppCompatActivity {
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!isInstructionChecked) {
+                if (GatewayStore.of(SplashActivity.this).connected()) {
+                    startActivity(new Intent(SplashActivity.this, GatewayActivity.class));
+                    finish();
+                } else if (!isInstructionChecked) {
                     // Go to InstructionActivity if instruction not completed
                     Intent instructionIntent = new Intent(SplashActivity.this, InstructionActivity.class);
                     startActivity(instructionIntent);
