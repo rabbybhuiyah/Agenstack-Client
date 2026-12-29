@@ -1,14 +1,14 @@
-# AgentStack Client
+# Agenstack Client
 
 The Android app that turns **your own phone and SIM** into an SMS gateway for
-[AgentStack](https://agenstack.space) — an SMS/OTP service for Bangladesh.
+[Agenstack](https://agenstack.space) — an SMS/OTP service for Bangladesh.
 
 Instead of paying an SMS aggregator per message, this app runs on a spare Android
-handset, picks up the messages queued by the AgentStack server, sends them through the
+handset, picks up the messages queued by the Agenstack server, sends them through the
 phone's own SIM, and reports the delivery result back.
 
 - **Package:** `com.webry.agentstack`
-- **Version:** 2.5 (versionCode 2)
+- **Version:** 2.6 (versionCode 3)
 - **Min Android:** 9.0 (API 28) · **targetSdk:** 36
 - **Language:** Java 11 · Gradle (Android Gradle Plugin)
 
@@ -17,34 +17,43 @@ phone's own SIM, and reports the delivery result back.
 ## How it works
 
 ```
-AgentStack server  ──FCM push──►  this app  ──SMS via SIM──►  recipient
-        ▲                                                        │
-        └──────────  delivery status (api/update/sms)  ◄──────────┘
+Agenstack server ──push: "look now"──► this app ──signed request──► server
+                                          │  ◄── one signed text ──────┘
+                                          └── SMS via SIM ──► recipient
+server ◄── accepted / sent / delivered / failed (signed) ── this app
 ```
 
-1. On first launch you pair the phone with your AgentStack account (device id / QR).
-2. The app registers itself with `api/device/connect` — device name, FCM token, Android
-   version, and which SIM slots are active.
-3. When the server queues an SMS, Firebase Cloud Messaging wakes the app.
-4. It pulls the message, sends it with `SmsManager` using the selected SIM, and reports
-   the result to `api/update/sms`.
-5. A foreground service keeps the connection alive so messages go out even when the app
-   is in the background.
+1. The founder logs in at agenstack.space, opens "আপনার ফোন যুক্ত করুন" and makes a code. It
+   works once, for ten minutes. The app scans the QR, or the code is typed.
+2. The app makes a key pair in Android Keystore. The private half cannot be read or copied, not
+   even by the app. Only the public half goes to the server. No API key is stored on the phone.
+3. The founder compares six characters on the phone and in the panel, confirms the phone, and
+   proves the SIM with one check SMS to their own number.
+4. When a text waits, Firebase wakes the app. The push has no number or text in it. The app
+   asks the server with a signed request and gets one text at a time.
+5. The app sends a text only if the server signed it, it is for this phone, it is not expired,
+   and this phone never handled it before. It writes the ID down **before** sending, so the same
+   text is never sent twice.
+6. Results are saved on the phone and reported until the server has them. Only the report is
+   repeated, never the SMS. "Delivered" is reported only when the operator says so.
+
+There is no service that runs all the time. The app also looks in about once an hour in case a
+push was lost.
+
+Phones that were connected to version 2.5 with a QR from the admin panel keep working the old
+way after the update, with the endpoints listed below. They do not need to connect again.
 
 ## Permissions — and why each one exists
 
 | Permission | Why the app needs it |
 |---|---|
 | `SEND_SMS` | Send the message through your SIM. This is the core function. |
-| `READ_SMS` | Read the outgoing result and delivery report so the server knows the real status. |
-| `READ_PHONE_STATE`, `READ_PHONE_NUMBERS` | Detect which SIM slots exist and which operator each belongs to. |
-| `CALL_PHONE` | Optional: call a recipient straight from the app (e.g. a failed delivery). |
-| `CAMERA` | Scan the pairing QR code from the AgentStack panel. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keep sending in the background without the system killing the process. |
-| `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | Talk to the AgentStack API and show connection state. |
-| `POST_NOTIFICATIONS` | Show send status and keep the service visible. |
-| `VIBRATE`, `WAKE_LOCK` | Brief wake-ups to deliver a message, then back to sleep. |
-| `com.google.android.c2dm.permission.RECEIVE` | Firebase Cloud Messaging. |
+| `READ_PHONE_STATE` | Find the SIMs and their operators. |
+| `CAMERA` | Scan the QR code when connecting. |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Talk to the server. |
+| `POST_NOTIFICATIONS`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`, `com.google.android.c2dm.permission.RECEIVE` | Added by Google's Firebase and WorkManager libraries for push messages and for trying again later. |
+
+The app does not ask to read your SMS, make calls or see your phone number.
 
 There is **no** access to contacts, photos, files, location, microphone or other apps.
 
@@ -52,12 +61,12 @@ There is **no** access to contacts, photos, files, location, microphone or other
 
 - No analytics, crash reporter, advertising or third-party telemetry SDK is bundled.
 - The only data that leaves the phone is what the service needs: recipient number,
-  message text, SIM slot and the delivery result — sent **only to the AgentStack server
-  you are connected to** (your own server if you self-host).
-- The app does not read your personal SMS inbox; `READ_SMS` is used for the send results
-  of messages this app itself hands to the SIM.
-- Nothing is sold, shared or profiled. The whole pipeline is this repository — read the
-  code, it is small (12 Java files).
+  message text, SIM slot, the delivery result, and the phone's model, Android version, operator
+  names and Firebase push address — sent **only to the Agenstack server**.
+- The app cannot read your SMS inbox. It does not ask for that permission.
+- The phone keeps the last texts it sent for seven days, without the words and with the middle
+  of each number hidden. Nothing is copied to a backup.
+- Nothing is sold, shared or profiled. The whole pipeline is this repository.
 
 ## Installing the APK (sideload)
 
@@ -79,12 +88,13 @@ Only install the APK from **agenstack.space** — a copy from anywhere else is n
 
 ## Building it yourself
 
-Requirements: Android Studio (Ladybug or newer), JDK 17, Android SDK 36.
+Requirements: Android Studio (Meerkat or newer), Android SDK 36.
 
 ```bash
 git clone https://github.com/rabbybhuiyah/Agenstack-Client.git
 cd Agenstack-Client
-./gradlew assembleDebug        # build/app/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # the tests
 ```
 
 Or open the folder in Android Studio and press **Run**.
@@ -101,35 +111,41 @@ RELEASE_KEY_ALIAS=your-alias
 RELEASE_KEY_PASSWORD=********
 ```
 
-Without those lines the release build falls back to the debug key, so the project still
-compiles for anyone who just clones it.
+On Windows write the path with `/`, for example `C:/keys/release.jks`. Without those lines the
+release build is left **unsigned**, so an APK with the wrong key cannot be published by accident.
+The debug build works for anyone who clones the project.
 
 Firebase: the app uses FCM, so a `google-services.json` matching your own Firebase
 project is required for push to work. The one in this repo belongs to the production
-AgentStack project — use your own for a fork.
+Agenstack project — use your own for a fork, and change `SERVER` in `Gateway/Protocol.java`.
 
 ## Project layout
 
 ```
 app/src/main/java/com/webry/agentstack/
-├── Activities/     Splash, Dashboard, Connect device (QR), History, Settings, Instructions
-├── Services/       BackgroundService (foreground sender), MyFirebaseMessagingService (wake-up)
-├── Models/         SmsModel
-├── Adapter/        SmsAdapter (history list)
-└── Utils/          Constraints (API endpoints), helpers
+├── Gateway/        Phone key, signed requests, checking and sending texts, saved results
+├── Activities/     Splash, Instructions, Connect, Gateway (connected phone);
+│                   Dashboard, History, Settings (phones connected the old way)
+├── Services/       BackgroundService (receives the push)
+├── Models/, Adapter/   History list (old way)
+└── Utils/          Endpoints (old way)
 ```
 
 ### API endpoints used
 
+All `POST` under `api/gateway/v1`, signed with the phone's key:
+
 | Endpoint | Purpose |
 |---|---|
-| `api/device/connect` | Register the handset (name, device id, FCM token, SIM slots). |
-| `api/device/get` | Check that the device is still recognised. |
-| `api/get/sms` | Fetch messages queued for this device. |
-| `api/update/sms` | Report the result: sent / delivered / failed. |
-| `api/get/sms/by-device` | Message history for this device. |
+| `enroll` | Connect with a one-time code. |
+| `heartbeat` | Tell the server the push address, SIMs, permission and version. |
+| `jobs/next` | Get the next text, signed by the server. |
+| `jobs/{id}/report` | Report accepted, sent, delivered or failed with a reason. |
 
-All calls carry `Authorization: Bearer <api key>`.
+The old way, for phones connected before 2.6: `api/device/connect`, `api/device/get`,
+`api/get/sms`, `api/update/sms`, `api/get/sms/by-device`.
+
+These carry `Authorization: Bearer <api key>`.
 
 ## Responsible use
 

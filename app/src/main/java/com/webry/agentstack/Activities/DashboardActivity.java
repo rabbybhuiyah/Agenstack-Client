@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.airbnb.lottie.LottieAnimationView;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.webry.agentstack.Adapter.SmsAdapter;
+import com.webry.agentstack.BuildConfig;
 import com.webry.agentstack.Models.SmsModel;
 import com.webry.agentstack.R;
 import com.webry.agentstack.Utils.Constraints;
@@ -99,6 +100,7 @@ public class DashboardActivity extends AppCompatActivity {
         sim2Operator = findViewById(R.id.sim2Operator);
         DeviceConnectionStatusAnimation = findViewById(R.id.DeviceConnectionStatusAnimation);
         serverURLTextView = findViewById(R.id.serverURLTextView);
+        ((TextView) findViewById(R.id.versionText)).setText("Version " + BuildConfig.VERSION_NAME);
 
 
         if (!isInternetAvailable()) {
@@ -223,7 +225,6 @@ public class DashboardActivity extends AppCompatActivity {
             public void onResponse(Call call, Response response) throws IOException {
                 try {
                     String responseBody = response.body().string();
-                    Log.d("API_RESPONSE", "Raw response: " + responseBody);
                     JSONObject jsonResponse = new JSONObject(responseBody);
 
                     // Check if status exists
@@ -241,13 +242,7 @@ public class DashboardActivity extends AppCompatActivity {
                             try {
                                 JSONObject data = jsonResponse.getJSONObject("data");
                                 // Extract all data fields with optString to handle potential missing fields
-                                String respDeviceName = data.optString("device_name", "");
-                                String respDeviceId = data.optString("device_id", "");
-                                String respFcmToken = data.optString("device_fcm_token", "");
-                                String respAndroidVersion = data.optString("android_version", "");
-                                String respDeviceType = data.optString("device_type", "");
                                 String DeviceConnectionStatus = data.optString("status", "");
-                                Log.d("API_RESPONSE", "device_name = " + respDeviceName + "\n" + "device_id = " + respDeviceId + "\n" + "device_fcm_token = " + respFcmToken + "\n" + "android_version = " + respAndroidVersion + "\n" + "device_type = " + respDeviceType + "\n" + "status = " + DeviceConnectionStatus);
 
                                 if (status) {
                                     if (DeviceConnectionStatus.equals("1")) {
@@ -314,7 +309,6 @@ public class DashboardActivity extends AppCompatActivity {
             public void onResponse(Call call, Response response) throws IOException {
                 try {
                     String responseBody = response.body().string();
-                    Log.d("API_RESPONSE", "Raw response: " + responseBody);
                     JSONObject jsonResponse = new JSONObject(responseBody);
 
                     boolean status = jsonResponse.optBoolean("status", false);

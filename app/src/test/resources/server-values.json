@@ -1,0 +1,9 @@
+{
+    "server_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtHQu+0ICgNXbkCCdmWvlspCa89E8LRI+dIl6LqdM7jYZSHSFw6n6+rL7bW9GebwTKtWZo3TKCq3UHd6kJ1y9aQ==",
+    "payload": "{\"job\":\"job_test1\",\"gateway\":\"gw_test1\",\"to\":\"8801700000001\",\"text\":\"\\u0986\\u09aa\\u09a8\\u09be\\u09b0 code 123456 \\/ \\\"ok\\\"\",\"sim\":\"sim2\",\"expires\":1800000000}",
+    "signature": "MEYCIQCEddcFI7GzXxm/rUAxa3fSYSpBn/q4rYORjKVvSQYmcQIhAL8Sbn4KIHlpq69mf+3vLCvQCPPL1MGmSNCwGAw+AhKW",
+    "phone_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBtcT3L6oTyCBCmmsF5pAHu/+XfxEVnqRwHTmBlxMgcVDhW014ZA5l2yNdx86dgdF7SKXi1E4AGVWu7cSJj9M6Q==",
+    "fingerprint": "89 EC 75",
+    "request_body": "{\"step\":\"sent\",\"reason\":null}",
+    "request_text": "AGENSTACK-GATEWAY-1\nPOST\n/api/gateway/v1/jobs/job_test1/report\n1790000000\nabcdefghijklmnop\nbaa450a27feeeea2e2ebc2498896cf9e3a4d3526842f0a7d626baf01c71c5a2b"
+}

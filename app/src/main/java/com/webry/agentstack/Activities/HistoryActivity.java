@@ -116,7 +116,6 @@ public class HistoryActivity extends AppCompatActivity {
             public void onResponse(Call call, Response response) throws IOException {
                 try {
                     String responseBody = response.body().string();
-                    Log.d("API_RESPONSE", "Raw response: " + responseBody);
                     JSONObject jsonResponse = new JSONObject(responseBody);
 
                     boolean status = jsonResponse.optBoolean("status", false);

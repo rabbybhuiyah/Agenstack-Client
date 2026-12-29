@@ -9,28 +9,18 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
-    <uses-permission android:name="android.permission.INTERNET" /> <!-- To sync with server/API. -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" /> <!-- To check if connected to WiFi. -->
-    <uses-permission android:name="android.permission.CAMERA" /> <!-- For QR code scanning to link device. -->
-    <uses-permission android:name="android.permission.VIBRATE" /> <!-- To give vibration feedback on actions. -->
+    <uses-permission android:name="android.permission.INTERNET" /> <!-- To talk to the server. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /> <!-- To see whether there is internet. -->
+    <uses-permission android:name="android.permission.CAMERA" /> <!-- To scan the QR code when connecting. -->
     <uses-permission
         android:name="android.permission.SEND_SMS"
-        tools:ignore="SmsAndCallLogPolicy" /> <!-- To send SMS messages (core feature). -->
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" /> <!-- To detect SIM info and network status. (Remove duplicate) -->
-    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" /> <!-- To get the phone number(s) of the device. -->
-    <uses-permission
-        android:name="android.permission.READ_SMS"
-        tools:ignore="SmsAndCallLogPolicy" /> <!-- To read received SMS (for reply/inbox). -->
-    <uses-permission android:name="android.permission.CALL_PHONE" /> <!-- To make calls (if your app supports it). -->
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE"
-        tools:ignore="ForegroundServicesPolicy" /> <!-- To run SMS service in background. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+        tools:ignore="SmsAndCallLogPolicy" /> <!-- To send SMS through the SIM. This is what the app is for. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" /> <!-- To find the SIMs and their operators. -->
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -65,28 +55,25 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".Activities.GatewayActivity"
+            android:exported="false" />
+
         <service
             android:name=".Services.BackgroundService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync"
-            android:permission="TODO">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <receiver
+            android:name=".Gateway.SmsResultReceiver"
+            android:exported="false" />
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/default_notification_channel_id" />
-
-        <service
-            android:name=".Services.MyFirebaseMessagingService"
-            android:exported="false"
-            android:permission="TODO">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
     </application>
 
 </manifest>

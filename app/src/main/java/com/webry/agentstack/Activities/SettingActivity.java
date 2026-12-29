@@ -1,9 +1,7 @@
 package com.webry.agentstack.Activities;
 
-import android.Manifest;
 import android.app.Dialog;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -20,11 +18,11 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.webry.agentstack.Gateway.Phone;
 import com.webry.agentstack.R;
 
 public class SettingActivity extends AppCompatActivity {
@@ -134,33 +132,11 @@ public class SettingActivity extends AppCompatActivity {
 
 
     private boolean hasPhoneSmsPermissions() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED &&
-                (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                        ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED) &&
-                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
+        return Phone.maySend(this);
     }
 
-
     private void requestPhoneSmsPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{
-                            Manifest.permission.SEND_SMS,
-                            Manifest.permission.READ_SMS,
-                            Manifest.permission.READ_PHONE_STATE,
-                            Manifest.permission.READ_PHONE_NUMBERS
-                    },
-                    SMS_PHONE_PERMISSION_REQUEST_CODE);
-        } else {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{
-                            Manifest.permission.SEND_SMS,
-                            Manifest.permission.READ_SMS,
-                            Manifest.permission.READ_PHONE_STATE
-                    },
-                    SMS_PHONE_PERMISSION_REQUEST_CODE);
-        }
+        ActivityCompat.requestPermissions(this, Phone.PERMISSIONS, SMS_PHONE_PERMISSION_REQUEST_CODE);
     }
 
     private void clearAppData() {
